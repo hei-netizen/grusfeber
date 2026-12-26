@@ -2,11 +2,11 @@ import * as T from 'three';
 import {COM,WR,WX,WZ} from './physics.js';
 import {clamp,smooth} from './util.js';
 export const LOOK={
-  rev:{name:'Rev Turbo',info:'Firehjulstrekk · 320 hk',col:0xc4161c,stripe:0xf4efe4,num:'7',plate:'GF 1986',badge:'REV TURBO',
+  rev:{name:'Rev Turbo',info:'Firehjulstrekk · 320 hk',col:0xb00a12,stripe:0xf4efe4,num:'7',plate:'GF 1986',badge:'REV TURBO',
     low:[[-2.06,.36],[-2.11,.56],[-2.04,.9],[-1.96,.955],[-1.36,.985],[.98,.97],[1.92,.8],[2.08,.68],[2.11,.42],[2.0,.3]],top:[[-1.42,.96],[-.74,1.36],[.22,1.385],[1.02,.95]],wing:1,scoop:1},
-  loppa:{name:'Loppa GTI',info:'Forhjulstrekk · lett og snill',col:0xf2c21a,stripe:0x1d2430,num:'22',plate:'LO 1991',badge:'LOPPA GTI',
+  loppa:{name:'Loppa GTI',info:'Forhjulstrekk · lett og snill',col:0xf0b608,stripe:0x1d2430,num:'22',plate:'LO 1991',badge:'LOPPA GTI',
     low:[[-1.86,.36],[-1.92,.56],[-1.9,.93],[-1.84,.98],[-1.3,1.0],[1.0,.98],[1.78,.86],[1.93,.72],[1.96,.42],[1.86,.3]],top:[[-1.86,.96],[-1.5,1.42],[.12,1.45],[1.04,.96]],lip:1},
-  elgen:{name:'Elgen 242',info:'Bakhjulstrekk · brede sladder',col:0x1f5fa8,stripe:0xf5a11c,num:'42',plate:'EL 1979',badge:'ELGEN 242',
+  elgen:{name:'Elgen 242',info:'Bakhjulstrekk · brede sladder',col:0x14509c,stripe:0xf5a11c,num:'42',plate:'EL 1979',badge:'ELGEN 242',
     low:[[-2.2,.38],[-2.26,.58],[-2.2,.9],[-2.13,.97],[-1.3,1.0],[.92,.99],[2.02,.9],[2.16,.8],[2.2,.42],[2.08,.3]],top:[[-1.36,.97],[-.88,1.4],[.14,1.42],[.8,.97]],box:1,lip:1},
 };
 const std=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.45,metalness:.05,...o});
@@ -18,7 +18,7 @@ function outline(g,w){const p=g.attributes.position,m=new Map(),k=i=>Math.round(
   return new T.Mesh(o,new T.ShaderMaterial({side:T.BackSide,uniforms:{w:{value:w}},vertexShader:'uniform float w;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);p.xyz+=n*w*clamp(-p.z*.16,.6,2.4);gl_Position=projectionMatrix*p;}',fragmentShader:'void main(){gl_FragColor=vec4(.012,.012,.016,1.);}'}));}
 export function buildCar(id,ghost){
   const L=LOOK[id],root=new T.Group(),body=new T.Group();root.add(body);body.position.y=-COM;const mats=[];
-  const paint=std(L.col,{roughness:.32,metalness:.12}),dark=std(0x14161b,{roughness:.8}),glass=std(0x26343f,{roughness:.12,metalness:.35}),white=std(L.stripe,{roughness:.5}),steel=std(0xa9adb5,{roughness:.35,metalness:.7});
+  const paint=std(L.col,{roughness:.4,metalness:.05}),dark=std(0x14161b,{roughness:.8}),glass=std(0x26343f,{roughness:.12,metalness:.35}),white=std(L.stripe,{roughness:.5}),steel=std(0xa9adb5,{roughness:.35,metalness:.7});
   const hw=.8,B=.045;
   const ol=(g,w=.016)=>{const m=outline(g,w);body.add(m);return m;};
   const mesh=(g,m,p,r)=>{const o=new T.Mesh(g,m);if(p)o.position.set(...p);if(r)o.rotation.set(...r);o.castShadow=true;body.add(o);return o;};

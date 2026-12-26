@@ -47,7 +47,7 @@ function tryTrack(o){
   }
   Y.set(blur(y0,2));
   const kb=blur(K,7);
-  for(let i=0;i<N;i++){const k=kb[i];BK[i]=clamp(k*(o.bank??7),-.23,.23);
+  for(let i=0;i<N;i++){const k=kb[i];BK[i]=clamp(k*(o.bank??9),-.27,.27);
     const nw=noise(i/170,3.3,ns+7);W[i]=lerp(o.w0??3.3,o.w1??4.9,smooth(nw,-.5,.5))+Math.min(1,Math.abs(k)*14);}
   notes.sort((a,b)=>a.s-b.s);
   const tr={o,N,X,Y,Z,TH,K,KB:kb,BK,W,notes,nat,start:PRE,finish:PRE+L,length:L};
@@ -73,7 +73,7 @@ function raster(t){
       const q=proj(t,x,z,ID[k]);const e=Math.abs(q.lat)-q.w;LAT[k]=q.lat;DI[k]=Math.sqrt(D2[k]);WI[k]=q.w;
       const lc=clamp(q.lat,-q.w-1,q.w+1);let yr=q.y-Math.tan(q.bank)*lc;
       const out=-Math.sign(q.bank)*q.lat>0,bm=out?smooth(Math.abs(q.bank),.05,.2):0;
-      yr+=bm*.95*smooth(e,-.3,2.6);yr-=.32*(1-bm)*smooth(e,.4,1.8)*(1-smooth(e,2.2,5));
+      yr+=bm*1.35*smooth(e,-.5,2.8);yr-=.32*(1-bm)*smooth(e,.4,1.8)*(1-smooth(e,2.2,5));
       if(e<0)yr+=noise(x/5.5,z/5.5,77)*.035;
       const av=SY[k]/SW[k]+(yr-q.y);const ex=lerp(yr,av,smooth(e,1,7));
       H[k]=lerp(ex,n,smooth(e,3,25));}}

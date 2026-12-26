@@ -32,8 +32,8 @@ export class World{
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('color',new T.Float32BufferAttribute(K,3));g.setIndex(I);const h=this.hills=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}));h.frustumCulled=false;h.renderOrder=-9;this.scene.add(h);}
   terrain(){const t=this.t,th=this.th,sc=this.scene;const u={nT:{value:noiseTex()},r0:{value:lin(th.road[0])},r1:{value:lin(th.road[1])},rr:{value:lin(th.rut)},g0:{value:lin(th.grass[0])},g1:{value:lin(th.grass[1])},gf:{value:lin(th.forest)},sh:{value:lin(th.shoulder)},snow:{value:th.snow||0}};
     const mat=new T.MeshLambertMaterial({color:0xffffff});mat.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
-      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aR;varying vec3 vR;varying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvR=aR;vW=position;');
-      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vR;varying vec3 vW;uniform sampler2D nT;uniform vec3 r0,r1,rr,g0,g1,gf,sh;uniform float snow;').replace('#include <color_fragment>',`
+      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aR;varying vec3 vR;varying vec3 vW;varying vec3 vN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvR=aR;vW=position;vN=normal;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vR;varying vec3 vW;varying vec3 vN;uniform sampler2D nT;uniform vec3 r0,r1,rr,g0,g1,gf,sh;uniform float snow;').replace('#include <color_fragment>',`
        vec2 P=vW.xz;vec4 n1=texture2D(nT,P*.011),n2=texture2D(nT,P*.052),n3=texture2D(nT,P*.27);
        float lat=vR.x,al=abs(lat),e=al-vR.z+(n2.g-.5)*1.9+(n3.r-.5)*.8;float near=1.-step(14.,vR.y);
        vec3 road=mix(r0,r1,smoothstep(.3,.7,n1.g*.6+n2.r*.4));road*=.95+.1*n3.g+(n3.b-.5)*.07;
@@ -45,6 +45,7 @@ export class World{
        road=mix(road,sh,smoothstep(-1.5,-.2,e)*.55);
        vec3 gr=mix(g0,g1,smoothstep(.35,.65,n1.r));gr=mix(gr,gf,smoothstep(7.,17.,vR.y-vR.z)*(.55+.45*n2.a));gr*=.86+.28*n3.g*mix(1.,.5,snow)+.12*n2.r;
        gr=mix(gr,sh*.96,(1.-smoothstep(.2,1.9,e+(n3.g-.5)*2.2))*.5*near);
+       float sl=smoothstep(.955,.86,vN.y+(n3.r-.5)*.07)*(1.-smoothstep(5.,16.,al-vR.z))*near;gr=mix(gr,mix(r1*.62,rr,n3.g*.6),sl*mix(.85,.35,snow));
        float rm=(1.-smoothstep(-.18,.22,e))*near;diffuseColor.rgb*=mix(gr,road,rm);`);};
     const sharedIx=st=>{const I=[];const w=TILE+1;for(let b=0;b<TILE;b+=st)for(let a=0;a<TILE;a+=st){const k=b*w+a,k1=k+st,k2=k+st*w,k3=k2+st;I.push(k,k2,k1,k1,k2,k3);}return new T.BufferAttribute(new Uint16Array(I),1);};const i1=sharedIx(1),i4=sharedIx(4);this.tilesM=[];
     const hAt=(a,b)=>{const k=b*t.nx+a;if(a>=0&&b>=0&&a<t.nx&&b<t.nz&&t.H[k]>-998)return t.H[k];return t.nat(t.x0+a*CELL,t.z0+b*CELL);};

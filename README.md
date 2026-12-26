@@ -1,0 +1,10 @@
+# Grusfeber
+Gratis rallyspill i nettleseren: https://hei-netizen.github.io/grusfeber/
+
+Alt av baner, biler, trær og lyd lages i kode. Ingen bilder, modeller eller lydfiler er hentet utenfra.
+
+- `src/track.js` baner og terreng · `src/physics.js` bilfysikk og robotsjåfør · `src/stages.js` etapper · `src/themes.js` farger og lys
+- `src/world.js` skog, hytter, publikum · `src/carmodel.js` biler · `src/audio.js` lyd · `src/main.js` spillet
+- Bygg: `npm i && npm run build`. Test: `npm test` (kjører alle etapper uten skjerm).
+
+Bruker [three.js](https://threejs.org) (MIT) og skriften Barlow Condensed (OFL).

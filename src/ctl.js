@@ -1,9 +1,9 @@
 // Styring: innstillinger, flytting av knapper og valgfrie taster.
 import {clamp} from './util.js';
 const $=s=>document.querySelector(s);
-const MOV={rail:'#rail',bL:'#bL',bR:'#bR',gas:'#bGas',brk:'#bBrk',hb:'#bHb',br:'#br'};
-export const DEF={u:['ArrowUp','KeyW'],d:['ArrowDown','KeyS'],l:['ArrowLeft','KeyA'],r:['ArrowRight','KeyD'],h:['Space'],R:['KeyR'],C:['KeyC']};
-const NAVN={u:'Gass',d:'Brems / rygg',l:'Venstre',r:'Høyre',h:'Håndbrekk',R:'Tilbake på veien',C:'Bytt kamera'};
+const MOV={rail:'#rail',bL:'#bL',bR:'#bR',gas:'#bGas',brk:'#bBrk',hb:'#bHb',nos:'#bNos',br:'#br'};
+export const DEF={u:['ArrowUp','KeyW'],d:['ArrowDown','KeyS'],l:['ArrowLeft','KeyA'],r:['ArrowRight','KeyD'],h:['Space'],R:['KeyR'],C:['KeyC'],n:['ShiftLeft','KeyN'],E:['KeyE']};
+const NAVN={u:'Gass',d:'Brems / rygg',l:'Venstre',r:'Høyre',h:'Håndbrekk',R:'Tilbake på veien',C:'Bytt kamera',n:'Nitro (i byen)',E:'Start løp (i byen)'};
 const kn=c=>({ArrowUp:'Pil opp',ArrowDown:'Pil ned',ArrowLeft:'Pil venstre',ArrowRight:'Pil høyre',Space:'Mellomrom',ShiftLeft:'Venstre shift',ShiftRight:'Høyre shift',ControlLeft:'Venstre ctrl'}[c]||c.replace(/^Key|^Digit/,'').replace(/^Numpad/,'Num '));
 export function setup({opt,save,touch,K,tch,show,back}){
   const km={};const keys=()=>{for(const k in km)delete km[k];const mine=opt.keys||{},taken=new Set(Object.values(mine));for(const a in DEF)for(const c of(mine[a]?[mine[a]]:DEF[a].filter(c=>!taken.has(c))))km[c]=a;};keys();
@@ -18,7 +18,7 @@ export function setup({opt,save,touch,K,tch,show,back}){
     const mv=e=>{const R=Math.min(92,innerWidth*.2)/opt.sens;let d=(e.clientX-x0)/R;if(Math.abs(d)>1){x0=e.clientX-Math.sign(d)*R;d=Math.sign(d);}tch.st=-Math.sign(d)*Math.pow(Math.abs(d),1.25);k.style.transform=`translateX(${d*54}px)`;};
     z.addEventListener('pointerdown',e=>{if(id!=null)return;id=e.pointerId;try{z.setPointerCapture(id);}catch(_){}x0=e.clientX;tch.st=0;tc.classList.add('dra');if(opt.st=='hel')rail.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;bottom:auto;transform:translate(-50%,-50%)`;e.preventDefault();});
     z.addEventListener('pointermove',e=>{if(e.pointerId==id)mv(e);});const up=e=>{if(e&&e.pointerId!=id)return;id=null;tch.st=0;k.style.transform='';tc.classList.remove('dra');};for(const u of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(u,up);
-    for(const[b,n]of[['#bGas','gas'],['#bBrk','brk'],['#bHb','hb'],['#bL','l'],['#bR','r']]){const el=$(b);const s=v=>e=>{tch[n]=v;el.classList.toggle('on',!!v);e.preventDefault();if(v)try{el.setPointerCapture(e.pointerId);}catch(_){}};el.addEventListener('pointerdown',s(1));for(const u of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(u,s(0));}}
+    for(const[b,n]of[['#bGas','gas'],['#bBrk','brk'],['#bHb','hb'],['#bL','l'],['#bR','r'],['#bNos','nos']]){const el=$(b);const s=v=>e=>{tch[n]=v;el.classList.toggle('on',!!v);e.preventDefault();if(v)try{el.setPointerCapture(e.pointerId);}catch(_){}};el.addEventListener('pointerdown',s(1));for(const u of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(u,s(0));}}
   // ---- flytt knappene
   let sel=null,drag=null;const pick=k=>{for(const q in MOV)$(MOV[q]).classList.toggle('sel',q==k);sel=k;$('#eTxt').textContent=k?'Dra den dit du vil. Endre størrelsen her:':'Dra knappene dit du vil ha dem';for(const b of['#eMin','#ePlus'])$(b).disabled=!k;};
   const editing=()=>document.body.classList.contains('edit');

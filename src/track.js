@@ -81,18 +81,19 @@ function raster(t){
       H[k]=t.water!=null?lerp(ex,Math.min(n,n<t.water+3?t.water-1.5:n),smooth(e,2.5,13)):lerp(ex,n,smooth(e,3,25));}}
   Object.assign(t,{x0,z0,nx,nz,tx,tz,tiles,H,LAT,DI,WI});
 }
-export function proj(t,x,z,i){
+export function proj(t,x,z,i){if(t.open){const d=openDist(t,x,z);return{s:0,lat:Math.max(0,d),y:0,bank:0,w:0,k:0};}
   const s0=Math.sin(t.TH[i]),c0=Math.cos(t.TH[i]);const dx=x-t.X[i],dz=z-t.Z[i];const ds=clamp(dx*s0+dz*c0,-3,3);const lat=dx*c0-dz*s0;
   let f=clamp(i+ds,0,t.N-1.001);const a=Math.floor(f),u=f-a;const I=A=>A[a]+(A[a+1]-A[a])*u;
   return{s:f,lat,y:I(t.Y),bank:I(t.BK),w:I(t.W),k:I(t.KB)};
 }
-export function nearest(t,x,z,i,r=8){let b=i,bd=1e18;const lo=Math.max(0,i-r),hi=Math.min(t.N-1,i+r);for(let j=lo;j<=hi;j++){const dx=x-t.X[j],dz=z-t.Z[j],d=dx*dx+dz*dz;if(d<bd){bd=d;b=j;}}return b;}
+const openDist=(t,x,z)=>{const a=Math.round((x-t.x0)/CELL),b=Math.round((z-t.z0)/CELL);return a<0||b<0||a>=t.nx||b>=t.nz?60:t.DI[b*t.nx+a];};
+export function nearest(t,x,z,i,r=8){if(t.open)return 0;let b=i,bd=1e18;const lo=Math.max(0,i-r),hi=Math.min(t.N-1,i+r);for(let j=lo;j<=hi;j++){const dx=x-t.X[j],dz=z-t.Z[j],d=dx*dx+dz*dz;if(d<bd){bd=d;b=j;}}return b;}
 export function ground(t,x,z){const fx=(x-t.x0)/CELL,fz=(z-t.z0)/CELL;const a=Math.floor(fx),b=Math.floor(fz);if(a<0||b<0||a>=t.nx-1||b>=t.nz-1)return t.nat(x,z);
   const k=b*t.nx+a,u=fx-a,v=fz-b,H=t.H;const h00=H[k],h10=H[k+1],h01=H[k+t.nx],h11=H[k+t.nx+1];if(h00<-998||h11<-998||h10<-998||h01<-998)return t.nat(x,z);
   return u+v<1?h00+(h10-h00)*u+(h01-h00)*v:h11+(h01-h11)*(1-u)+(h10-h11)*(1-v);}
 export function gnormal(t,x,z,o){const e=.9;const nx=ground(t,x-e,z)-ground(t,x+e,z),nz=ground(t,x,z-e)-ground(t,x,z+e),l=1/Math.hypot(nx,2*e,nz);o[0]=nx*l;o[1]=2*e*l;o[2]=nz*l;return o;}
 export function gridVal(t,A,x,z){const a=Math.round((x-t.x0)/CELL),b=Math.round((z-t.z0)/CELL);if(a<0||b<0||a>=t.nx||b>=t.nz)return 60;return A[b*t.nx+a];}
-function speedProfile(t){const mu=(t.o.grip??1)*8.6,V=new Float32Array(t.N);
+export function speedProfile(t){const mu=(t.o.grip??1)*8.6,V=new Float32Array(t.N);
   for(let i=0;i<t.N;i++){const k=Math.abs(t.KB[i])+1e-5;V[i]=Math.min(52,Math.sqrt((mu+Math.abs(t.BK[i])*7)/k));}
   for(let i=t.N-2;i>=0;i--)V[i]=Math.min(V[i],Math.sqrt(V[i+1]**2+2*mu*.72));
   t.V=V;let v=0,T=0;for(let i=t.start;i<t.finish;i++){const acc=Math.min(mu*.7,190/Math.max(v,1))-.0006*v*v;v=Math.min(V[i],Math.sqrt(v*v+2*Math.max(acc,.1)));T+=1/Math.max(v,1);}

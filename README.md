@@ -11,3 +11,7 @@ Alt av baner, biler, trær og lyd lages i kode. Ingen bilder, modeller eller lyd
 
 Bruker [PeerJS](https://peerjs.com) (MIT), [three.js](https://threejs.org) (MIT) og skriften Barlow Condensed (OFL).
 - Nettlesertest: `npm i --no-save puppeteer-core`, så `node test/spill.mjs <mappe> ui` (også `kart`, `ligg`, `mp`, `liste`)
+
+## Åpen by
+
+`src/city.js` lager kartet (ren data: veier, høyder, bygninger, løp, fartsbokser, funn), `src/cityworld.js` tegner det, og `src/by.js` er spillingen: trafikk, løp mot tre biler, politi, nitro, sladdpoeng og penger. Lagres på enheten under `grus.by`. Med venner er byen fri kjøring uten trafikk og politi. Test: `node test/by.mjs` og `node test/spill.mjs <mappe> by|byløp|byvenner`.

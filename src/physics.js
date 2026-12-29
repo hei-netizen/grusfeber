@@ -1,4 +1,5 @@
 import {ground,gnormal,nearest,proj} from './track.js';
+import {walls} from './city.js';
 import {clamp,lerp,smooth} from './util.js';
 export const CARS={
   rev:{mass:1150,dr:.85,power:235e3,front:.42,mu:1.0,brake:1,stab:3.4,rear:1.06,steer:1,top:[54,86,120,156,204]},
@@ -18,6 +19,7 @@ export class Car{
     const x=[n[1]*f[2]-n[2]*f[1],n[2]*f[0]-n[0]*f[2],n[0]*f[1]-n[1]*f[0]];this.q=fromBasis(x,n,f);this.mat();
     this.gear=1;this.rpm=1100;this.shift=0;this.delta=0;this.air=0;this.thrP=0;this.beta=0;this.s=i;this.lat=0;this.spinT=0;this.flip=0;}
   mat(){const[x,y,z,w]=this.q,R=this.R;R[0]=1-2*(y*y+z*z);R[1]=2*(x*y+z*w);R[2]=2*(x*z-y*w);R[3]=2*(x*y-z*w);R[4]=1-2*(x*x+z*z);R[5]=2*(y*z+x*w);R[6]=2*(x*z+y*w);R[7]=2*(y*z-x*w);R[8]=1-2*(x*x+y*y);}
+  get yaw(){return this.w[1];}set yaw(a){this.w[1]=a;}get I1(){return this.I[1];}
   get speed(){return Math.hypot(this.v[0],this.v[1],this.v[2]);}
   step(dt,inp){
     const{t,c,m,R,p,v,w}=this,X=[R[0],R[1],R[2]],Y=[R[3],R[4],R[5]],Zf=[R[6],R[7],R[8]];
@@ -39,7 +41,7 @@ export class Car{
     if(this.air>.15&&inp.thr>.5)rpmT=Math.min(7500,rpmT+1500);
     this.rpm+=(clamp(rpmT,1000,7600)-this.rpm)*Math.min(1,dt*(this.shift>0?9:16));
     if(this.thrP>.6&&inp.thr<.2&&this.rpm>4800)this.ev.push('lift');this.thrP=inp.thr;
-    let Fd=thr*Math.min(c.power/Math.max(Math.abs(vf),6),m*13.5-this.gear*900);if(kmh>top[4])Fd=0;
+    let Fd=thr*Math.min(c.power/Math.max(Math.abs(vf),6),m*13.5-this.gear*900);if(inp.nos)Fd+=thr*m*5.2;if(kmh>top[4]*(inp.nos?1.3:1))Fd=0;
     if(rev)Fd=vf>-9?-m*4.5*inp.brk:0;const Fb=rev?0:inp.brk*m*10.5*c.brake;
     const F=[0,-m*9.81,0],T=[0,0,0],n=[0,1,0];let on=0;const dw=inp.drift&&!inp.hb&&vf>4?smooth(Math.abs(inp.steer),.3,.8)*smooth(sp,8,15)*(1-smooth(Math.abs(beta),.3,.6))*(c.dr??1):0;this.dr=(this.dr||0)+(dw-(this.dr||0))*Math.min(1,dt*(dw>(this.dr||0)?5:3));const DR=this.dr;const grip=(t.o.grip??1)*1.12*c.mu;
     for(let i=0;i<4;i++){const h=this.wh[i],rx=X[0]*h.x+Y[0]*AT+Zf[0]*h.z,ry=X[1]*h.x+Y[1]*AT+Zf[1]*h.z,rz=X[2]*h.x+Y[2]*AT+Zf[2]*h.z;
@@ -85,7 +87,7 @@ export class Car{
     for(let i=0;i<3;i++)v[i]+=F[i]/m*dt;
     const bx=dot(T,X)/this.I[0],by=dot(T,Y)/this.I[1],bz=dot(T,Zf)/this.I[2];for(let i=0;i<3;i++)w[i]+=(X[i]*bx+Y[i]*by+Zf[i]*bz)*dt;
     const wl=Math.hypot(...w);if(wl>7){const k=7/wl;w[0]*=k;w[1]*=k;w[2]*=k;}
-    if(this.obst)this.collide(X,Zf);
+    if(this.obst)this.collide(X,Zf);if(t.open)walls(this,t);
     for(let i=0;i<3;i++)p[i]+=v[i]*dt;
     const q=this.q,[a,b,cc,d]=q,hx=w[0]*dt*.5,hy=w[1]*dt*.5,hz=w[2]*dt*.5;
     q[0]+=hx*d+hy*cc-hz*b;q[1]+=hy*d+hz*a-hx*cc;q[2]+=hz*d+hx*b-hy*a;q[3]+=-hx*a-hy*b-hz*cc;const l=1/Math.hypot(...q);for(let i=0;i<4;i++)q[i]*=l;this.mat();

@@ -17,14 +17,14 @@ export class World{
     const sun=this.sun=new T.DirectionalLight(th.sunC,th.sunI);sun.castShadow=true;const S=62;Object.assign(sun.shadow.camera,{left:-S,right:S,top:S,bottom:-S,near:10,far:330});sun.shadow.mapSize.set(q.sh,q.sh);sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;sc.add(sun,sun.target);
     sc.add(this.hemi=new T.HemisphereLight(th.hemi[0],th.hemi[1],th.hemi[2]));
     this.sky();this.terrain();if(track.water!=null)this.lake();this.place();}
-  sky(){const th=this.th;const m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:lin(th.sky[0])},b:{value:lin(th.sky[1])},c:{value:lin(th.sky[2])},cc:{value:lin(th.cloud)},sc:{value:lin(th.sunC)},sd:{value:this.sd},n:{value:noiseTex()},t:this.time,cl:{value:th.cl},night:{value:th.night||0}},
+  sky(){const th=this.th;const m=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:lin(th.sky[0])},b:{value:lin(th.sky[1])},c:{value:lin(th.sky[2])},cc:{value:lin(th.cloud)},sc:{value:lin(th.sunC)},sd:{value:this.sd},n:{value:noiseTex()},t:this.time,cl:{value:th.cl},night:{value:th.night||0},aur:{value:th.aur??1}},
     vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-    fragmentShader:`varying vec3 d;uniform vec3 a,b,c,cc,sc,sd;uniform sampler2D n;uniform float t,cl,night;
+    fragmentShader:`varying vec3 d;uniform vec3 a,b,c,cc,sc,sd;uniform sampler2D n;uniform float t,cl,night,aur;
     void main(){vec3 v=normalize(d);float h=max(v.y,0.);vec3 k=mix(c,b,smoothstep(0.,.16,h));k=mix(k,a,smoothstep(.1,.62,h));
     float sd_=max(dot(v,sd),0.);vec2 u=v.xz/(h+.22);float w=texture2D(n,u*.035+t*.0006).a;float x=texture2D(n,u*.11+vec2(w*.09)+t*.0011).r*.72+w*.42;x+=(texture2D(n,u*.5).g-.5)*.05;
     float f=smoothstep(cl,cl+.07,x-.02)*smoothstep(.01,.12,v.y);float sh=smoothstep(cl+.02,cl+.3,x);
     if(night>.5){vec2 g=v.xz/(h+.35)*46.;vec2 id=floor(g);float r=fract(sin(dot(id,vec2(12.9,78.2)))*43758.5);vec2 o=fract(g)-.5-vec2(fract(r*17.)-.5,fract(r*31.)-.5)*.6;k+=step(.86,r)*smoothstep(.09,.0,length(o))*(.4+r)*vec3(.8,.9,1.)*(1.-f);k+=vec3(.85,.93,1.)*smoothstep(.9988,.9991,sd_)*1.6;
-     float au=texture2D(n,vec2(v.x*.6+t*.004,.3)).r;float band=exp(-pow((v.y-.34-au*.22)/.13,2.));k+=vec3(.08,.75,.42)*band*(.25+.6*texture2D(n,vec2(v.x*5.+t*.01,.7)).g)*smoothstep(-.2,.6,v.z)*.55;}
+     float au=texture2D(n,vec2(v.x*.6+t*.004,.3)).r;float band=exp(-pow((v.y-.34-au*.22)/.13,2.));k+=vec3(.08,.75,.42)*band*(.25+.6*texture2D(n,vec2(v.x*5.+t*.01,.7)).g)*smoothstep(-.2,.6,v.z)*.55*aur;}
     else k+=sc*(pow(sd_,900.)*9.+pow(sd_,40.)*.32+pow(sd_,6.)*.16);
     k=mix(k,mix(cc*1.7,mix(cc,b,.3)*1.15,sh)*(night>.5?.5:1.)+sc*pow(sd_,8.)*.25*(1.-night),f*.93);gl_FragColor=vec4(k,1.);}`});
     const s=new T.Mesh(new T.SphereGeometry(10,24,16),m);s.frustumCulled=false;s.renderOrder=-10;this.scene.add(s);this.skyM=s;

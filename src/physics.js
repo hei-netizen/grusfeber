@@ -8,13 +8,13 @@ export const CARS={
 };
 export const COM=.566,WR=.33,WX=.76,WZ=1.27;
 const AT=.05,L0=.36;
-export const FING={vink:.9,side:14,k:5.2,driv:12,snu:2.75};
+export const FING={snu:2.5,kurve:1.35,glid:2.1,by:1.75,rett:5.5,driv:5,med:.35,brems:1.5};
 export class Car{
   constructor(track,spec){this.t=track;this.c=spec;this.m=spec.mass;this.I=[spec.mass*1.3,spec.mass*1.45,spec.mass*.42];
     this.p=[0,0,0];this.v=[0,0,0];this.q=[0,0,0,1];this.w=[0,0,0];this.R=new Float64Array(9);
     this.wh=[0,1,2,3].map(i=>({x:i%2?-WX:WX,z:i<2?WZ:-WZ,c:.07,on:true,slip:0,spin:0,rot:0,road:true,N:0,cx:0,cy:0,cz:0,sf:0}));
     this.ev=[];this.obst=null;this.reset(track.start);}
-  reset(i){const t=this.t,th=t.TH[i];this.snu=null;this.ht=this.fh=0;this.idx=i;this.p=[t.X[i],ground(t,t.X[i],t.Z[i])+COM+.03,t.Z[i]];
+  reset(i){const t=this.t,th=t.TH[i];this.idx=i;this.p=[t.X[i],ground(t,t.X[i],t.Z[i])+COM+.03,t.Z[i]];
     this.v=[0,0,0];this.w=[0,0,0];const n=gnormal(t,this.p[0],this.p[2],[0,1,0]);
     const fx=Math.sin(th),fz=Math.cos(th),d=n[0]*fx+n[2]*fz;let f=[fx-n[0]*d,-n[1]*d,fz-n[2]*d];const l=Math.hypot(...f);f=f.map(a=>a/l);
     const x=[n[1]*f[2]-n[2]*f[1],n[2]*f[0]-n[0]*f[2],n[0]*f[1]-n[1]*f[0]];this.q=fromBasis(x,n,f);this.mat();
@@ -80,17 +80,11 @@ export class Car{
       const lim=grip*10.2/Math.max(sp,6);const want=clamp(vf*Math.tan(inp.steer*maxD*.9)/2.54,-lim,lim)*(inp.hb?1.6:1+.4*DR);add(T,Y,(want-wy)*kd*this.I[1]);
       if(!inp.hb&&sp>8)add(T,Y,beta*this.I[1]*smooth(Math.abs(beta),.3,.8)*5.5);}
     else{gnormal(t,p[0],p[2],n);const tx=Y[1]*n[2]-Y[2]*n[1],ty=Y[2]*n[0]-Y[0]*n[2],tz=Y[0]*n[1]-Y[1]*n[0];const K=m*5.5;T[0]+=tx*K-w[0]*m*1.7;T[1]+=ty*K-w[1]*m*1.2;T[2]+=tz*K-w[2]*m*1.7;}
-    // én finger: fingeren bestemmer sladdvinkelen, farten følger med rundt
-    if(inp.fing!=null){const f=inp.fing,af=Math.abs(f);this.ht=af>.93?(this.ht||0)+dt:0;
-      // helt ut og holdt der: bilen kastes rundt på like lang tid uansett fart
-      if(!this.snu&&this.ht>.22&&on>2&&sp>1.5)this.snu={s:Math.sign(f),v:Math.max(sp,9),r:0,t:0};}else this.snu=null;
-    const sn=this.snu;if(sn){sn.t+=dt;sn.r+=wy*dt;const f=inp.fing,hold=f*sn.s>.8,bt=Math.atan2(vl,vf),rundt=Math.abs(sn.r)>1.5;if(!hold&&(!rundt||(Math.abs(bt)<.22&&vf>2))||sn.t>1&&sp<1&&!hold)this.snu=null;
-      else if(on>1){const k=smooth(sn.t,0,.16),hl=Math.hypot(Zf[0],Zf[2])||1,nx=Zf[0]/hl,nz=Zf[2]/hl;let ax=0,az=0,wt;
-        if(hold){wt=sn.s*FING.snu*(Math.abs(bt)>2.7&&bt*sn.s<0?.6:1);const D=Math.max(20,sn.v*.82),hx=v[0]/(sp+.01),hz=v[2]/(sp+.01),ro=Math.min(sp*2.5,D*.9)*sn.s;if(sp>8){ax-=hx*D;az-=hz*D;}else{ax+=nx*13;az+=nz*13;}ax+=hz*ro;az-=hx*ro;}
-        else{wt=f*1.3;const q=clamp(vl*7,-30,30),g=vf<0?30:inp.brk>.1?-8:15;ax=nx*g-nz*q;az=nz*g+nx*q;}
-        F[0]+=(ax*m-F[0])*k;F[2]+=(az*m-F[2])*k;add(T,Y,clamp((wt-wy)*26,-60,60)*this.I[1]*k);for(const h of this.wh)if(h.on)h.slip=Math.max(h.slip,.8);}}
-    if(inp.fing!=null&&!this.snu&&on>2&&vf>2){const f=inp.fing,af=Math.abs(f),k=smooth(sp,5,12),fh=this.fh=af>.85?Math.min(1.5,(this.fh||0)+dt):0,b0=-Math.sign(f)*(Math.pow(af,1.05)*FING.vink+.25*smooth(fh,.4,1.4))*smooth(sp,7,17),phi=f*Math.min(1.55,grip*FING.side/Math.max(sp,5))*(1-.35*this.wh.reduce((a,h)=>a+(h.on?h.sf:0),0)/4);
-      add(T,Y,clamp((phi+FING.k*(beta-b0)-wy)*24,-34,34)*this.I[1]*k);const hx=v[0]/sp,hz=v[2]/sp,sF=F[0]*hz-F[2]*hx,ds=clamp(m*sp*phi-sF,-m*9,m*9)*k;F[0]+=hz*ds;F[2]-=hx*ds;const pu=inp.brk>.1?0:thr*Math.sin(Math.min(1,Math.abs(beta)))*m*FING.driv*(1-smooth(kmh,120,175))*k;F[0]+=hx*pu;F[2]+=hz*pu;}
+    // én finger, målt etter Drifto: fingeren snur snuten så lenge den holdes, i all fart, og farten trekkes etter dit snuten peker
+    if(inp.fing!=null&&on>1){const f=inp.fing,af=Math.abs(f),hl=Math.hypot(Zf[0],Zf[2])||1,nx=Zf[0]/hl,nz=Zf[2]/hl,lf=v[0]*nx+v[2]*nz,ll=v[0]*nz-v[2]*nx,k=smooth(sp,.8,4),G=FING,sf=this.wh.reduce((a,h)=>a+(h.on?h.sf:0),0)/4;
+      const wt=Math.sign(f)*G.snu*Math.pow(af,G.kurve),c=lerp(G.rett,t.open?G.by:G.glid,smooth(af,.04,.3))*(1-.18*sf),cap=Math.max(24,sp*1.05),al=clamp(-ll*c,-cap,cap);
+      let a=Math.min(Fd/m,9.5)+(thr>.1&&inp.brk<.1?G.driv*Math.min(1,Math.abs(ll)/(sp+1))*(1-smooth(kmh,100,170)):0)+(lf>0?Math.abs(al)*G.med:inp.brk<.1?24*smooth(-lf,-.5,2):0);if(rev)a=Fd/m;else if(inp.brk>.1)a-=Math.sign(lf)*Math.min(1,Math.abs(lf))*11*inp.brk;a-=lf*Math.abs(lf)*(.00045+.0014*sf)+Math.sign(lf)*Math.min(1,Math.abs(lf))*(.12+.9*sf);
+      const br=G.brems*smooth(Math.abs(Math.atan2(ll,lf)),.65,1.3)*smooth(af,.55,.95)*smooth(sp,9,18);F[0]+=((nx*a+nz*al-v[0]*br)*m-F[0])*k;F[2]+=((nz*a-nx*al-v[2]*br)*m-F[2])*k;add(T,Y,clamp((wt-wy)*26,-60,60)*this.I[1]*k);const g=Math.abs(Math.atan2(ll,Math.abs(lf)+.5));if(sp>3)for(const h of this.wh)if(h.on)h.slip=Math.max(h.slip,smooth(g,.12,.5));}
     // karosseri mot bakken
     for(let i=0;i<8;i++){const x=i&1?.78:-.78,y=i&2?.72:-.3,z=i&4?1.95:-1.95;const rx=X[0]*x+Y[0]*y+Zf[0]*z*(i&2?.45:1),ry=X[1]*x+Y[1]*y+Zf[1]*z*(i&2?.45:1),rz=X[2]*x+Y[2]*y+Zf[2]*z*(i&2?.45:1);
       const pen=ground(t,p[0]+rx,p[2]+rz)-(p[1]+ry);if(pen<=0)continue;const vx=v[0]+w[1]*rz-w[2]*ry,vy=v[1]+w[2]*rx-w[0]*rz,vz=v[2]+w[0]*ry-w[1]*rx;

@@ -18,4 +18,4 @@ Bruker [PeerJS](https://peerjs.com) (MIT), [three.js](https://threejs.org) (MIT)
 
 ## Én finger
 
-Standard på mobil (`opt.st='fin'`): fingeren flytter bakenden (dra høyre = sving venstre) på en glider med fast midtpunkt, midten eller slipp retter opp, langt ned bremser, gassen går selv. Målt etter et skjermopptak av Drifto. `opt.finSnu` snur retningen, `opt.finFri` gir løst midtpunkt. Fysikken ligger i `physics.js` (`inp.fing`, tallene i `FING`). Finstill med `node test/finger.mjs rev side=14 vink=.9`.
+Standard på mobil (`opt.st='fin'`): fingeren flytter bakenden (dra høyre = sving venstre) på en glider med fast midtpunkt, midten eller slipp retter opp, langt ned bremser, gassen går selv. Målt etter et skjermopptak av Drifto. `opt.finSnu` snur retningen, `opt.finFri` gir løst midtpunkt. Fysikken ligger i `physics.js` (`inp.fing`, tallene i `FING`). Finstill med `node test/finger.mjs rev side=14 vink=.9`. Holdt helt ut snur bilen 180 grader på 1,3–1,7 s uansett fart (`this.snu`); test: `node test/snu.mjs`.

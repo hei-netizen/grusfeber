@@ -1,0 +1,7 @@
+// 180 med fingeren helt ute, fra krypfart til toppfart. node test/snu.mjs
+const B=new URL('../src/',import.meta.url).href;const{Car,CARS}=await import(B+'physics.js');const{makeCity}=await import(B+'city.js');const t=makeCity();let feil=0;
+const sett=(c,x,z,th)=>{const o=[t.X,t.Z,t.TH];t.X=[x];t.Z=[z];t.TH=[th];c.reset(0);[t.X,t.Z,t.TH]=o;};
+for(const id in CARS)for(const kmh of[15,40,70,100,130,160,190])for(const s of[1,-1]){const c=new Car(t,CARS[id]),q=t.near(905,-60);sett(c,q.x,q.z,q.th);for(let i=0;i<60;i++)c.step(1/120,{steer:0,thr:0,brk:0,hb:false,fing:0});const h0=Math.atan2(c.R[6],c.R[8]);c.v=[Math.sin(h0)*kmh/3.6,0,Math.cos(h0)*kmh/3.6];const p0=[...c.p];
+ let T=0,rot=0,f=0,slipp=0,ferdig=0,min=99,vei=0,flip=0;while(T<6){const maal=slipp?0:s;f+=Math.max(-16/120,Math.min(16/120,maal-f));c.step(1/120,{steer:f,thr:1,brk:0,hb:false,fing:f});c.ev.length=0;T+=1/120;rot+=c.w[1]/120;min=Math.min(min,c.R[4]);vei=Math.max(vei,Math.hypot(c.p[0]-p0[0],c.p[2]-p0[2]));if(!slipp&&Math.abs(rot)>2.75)slipp=T;const bak=c.v[0]*Math.sin(h0)+c.v[2]*Math.cos(h0);if(slipp&&!c.snu&&bak<-4){ferdig=T;break;}}
+ const d=Math.abs(rot)*57.3,ok=ferdig&&d>150&&d<215&&min>.7;if(!ok)feil++;console.log(ok?'OK  ':'FEIL',id.padEnd(5),String(kmh).padStart(3),'km/t',s>0?'v':'h','snudd etter',slipp.toFixed(2),'på vei tilbake',(ferdig||0).toFixed(2),'s  grader',d.toFixed(0),'plass',vei.toFixed(0)+' m','fart ut',(c.speed*3.6).toFixed(0),'opp',min.toFixed(2));}
+console.log(feil?feil+' FEIL':'alle ok');

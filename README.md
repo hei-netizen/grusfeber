@@ -15,3 +15,7 @@ Bruker [PeerJS](https://peerjs.com) (MIT), [three.js](https://threejs.org) (MIT)
 ## Åpen by
 
 `src/city.js` lager kartet (ren data: veier, høyder, bygninger, løp, fartsbokser, funn), `src/cityworld.js` tegner det, og `src/by.js` er spillingen: trafikk, løp mot tre biler, politi, nitro, sladdpoeng og penger. Lagres på enheten under `grus.by`. Med venner er byen fri kjøring uten trafikk og politi. Test: `node test/by.mjs` og `node test/spill.mjs <mappe> by|byløp|byvenner`.
+
+## Én finger
+
+Standard på mobil (`opt.st='fin'`): fingeren bestemmer sladdvinkel og sving, slipp retter opp, dra ned bremser, gassen går selv. Fysikken ligger i `physics.js` (`inp.fing`, tallene i `FING`). Finstill med `node test/finger.mjs rev side=14 vink=.72`.

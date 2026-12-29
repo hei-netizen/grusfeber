@@ -8,6 +8,7 @@ export const CARS={
 };
 export const COM=.566,WR=.33,WX=.76,WZ=1.27;
 const AT=.05,L0=.36;
+export const FING={vink:.72,side:14,k:4.2,driv:7};
 export class Car{
   constructor(track,spec){this.t=track;this.c=spec;this.m=spec.mass;this.I=[spec.mass*1.3,spec.mass*1.45,spec.mass*.42];
     this.p=[0,0,0];this.v=[0,0,0];this.q=[0,0,0,1];this.w=[0,0,0];this.R=new Float64Array(9);
@@ -79,6 +80,9 @@ export class Car{
       const lim=grip*10.2/Math.max(sp,6);const want=clamp(vf*Math.tan(inp.steer*maxD*.9)/2.54,-lim,lim)*(inp.hb?1.6:1+.4*DR);add(T,Y,(want-wy)*kd*this.I[1]);
       if(!inp.hb&&sp>8)add(T,Y,beta*this.I[1]*smooth(Math.abs(beta),.3,.8)*5.5);}
     else{gnormal(t,p[0],p[2],n);const tx=Y[1]*n[2]-Y[2]*n[1],ty=Y[2]*n[0]-Y[0]*n[2],tz=Y[0]*n[1]-Y[1]*n[0];const K=m*5.5;T[0]+=tx*K-w[0]*m*1.7;T[1]+=ty*K-w[1]*m*1.2;T[2]+=tz*K-w[2]*m*1.7;}
+    // én finger: fingeren bestemmer sladdvinkelen, farten følger med rundt
+    if(inp.fing!=null&&on>2&&vf>2){const f=inp.fing,af=Math.abs(f),k=smooth(sp,5,12),b0=-Math.sign(f)*Math.pow(af,1.15)*FING.vink*smooth(sp,7,17),phi=f*Math.min(1.55,grip*FING.side/Math.max(sp,5))*(1-.35*this.wh.reduce((a,h)=>a+(h.on?h.sf:0),0)/4);
+      add(T,Y,clamp((phi+FING.k*(beta-b0)-wy)*24,-34,34)*this.I[1]*k);const hx=v[0]/sp,hz=v[2]/sp,sF=F[0]*hz-F[2]*hx,ds=clamp(m*sp*phi-sF,-m*9,m*9)*k;F[0]+=hz*ds;F[2]-=hx*ds;const pu=inp.brk>.1?0:thr*Math.sin(Math.min(1,Math.abs(beta)))*m*FING.driv*(1-smooth(kmh,120,175))*k;F[0]+=hx*pu;F[2]+=hz*pu;}
     // karosseri mot bakken
     for(let i=0;i<8;i++){const x=i&1?.78:-.78,y=i&2?.72:-.3,z=i&4?1.95:-1.95;const rx=X[0]*x+Y[0]*y+Zf[0]*z*(i&2?.45:1),ry=X[1]*x+Y[1]*y+Zf[1]*z*(i&2?.45:1),rz=X[2]*x+Y[2]*y+Zf[2]*z*(i&2?.45:1);
       const pen=ground(t,p[0]+rx,p[2]+rz)-(p[1]+ry);if(pen<=0)continue;const vx=v[0]+w[1]*rz-w[2]*ry,vy=v[1]+w[2]*rx-w[0]*rz,vz=v[2]+w[0]*ry-w[1]*rx;

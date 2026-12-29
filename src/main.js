@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {STAGES,daily} from './stages.js';
+import {STAGES,daily,ORKEN} from './stages.js';
 import {makeTrack,ground} from './track.js';
 import {Car,CARS,bot,COM} from './physics.js';
 import {World} from './world.js';
@@ -13,6 +13,7 @@ import {setup} from './ctl.js';
 import {Net,clean,newCode,MAX} from './net.js';
 import {Liste} from './liste.js';
 import {Remote} from './remote.js';
+import {U} from './lys.js';
 import {clamp,lerp,damp,smooth,fmt} from './util.js';
 const $=s=>document.querySelector(s),V='v2';
 const ls={get(k,d){try{const v=localStorage.getItem('grus.'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('grus.'+k,JSON.stringify(v));}catch(e){}}};
@@ -21,20 +22,23 @@ const opt=Object.assign({auto:touch,sound:true,voice:true,cam:0,car:'rev',stage:
 const mob=touch||innerWidth<700;const qual={sh:mob?1536:2048,tr:1,gr:mob?.7:1,lod:mob?.8:1};
 const cv=$('#c');const ren=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance',stencil:false});ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;ren.toneMapping=T.NoToneMapping;ren.setClearColor(0x101622);
 const post=new Post(ren),cam=new T.PerspectiveCamera(65,1,.25,1600),au=new Audio();au.on=opt.sound;au.voice=opt.voice;
-let maxD=Math.min(devicePixelRatio||1,mob?2:1.75),scale=Q.has('lav')?.5:1;
+let maxD=Math.min(devicePixelRatio||1,mob?1.8:1.75),scale=Q.has('lav')?.5:1;
 function resize(){const w=innerWidth,h=innerHeight,d=maxD*scale;ren.setPixelRatio(d);ren.setSize(w,h,false);post.size(Math.max(8,Math.round(w*d)),Math.max(8,Math.round(h*d)));cam.aspect=w/h;}
 function hudSize(){const H=[...document.querySelectorAll('canvas[data-w]')];for(const c of H){const D=Math.min(3,devicePixelRatio||1);c.width=c.dataset.w*D;c.height=c.dataset.h*D;c.getContext('2d').setTransform(D,0,0,D,0,0);}}
 addEventListener('resize',()=>{resize();hudSize();if(mode=='menu')draw();else if(race&&race.cur)showNote(race.cur);});
 // ---------- oppsett av etappe
-let rally=null,hintN=ls.get('hint',0),hintT=0;let W,tr,car,model,ghostM,dust,skid,spot,stage,mode='load',race,demoT=0,STG=[...STAGES,daily(),CITY],by=null;if(!opt.bySett){opt.bySett=1;opt.stage=STG.length-1;saveOpt();}
+let rally=null,hintN=ls.get('hint',0),hintT=0;let W,tr,car,model,ghostM,dust,skid,spot,stage,mode='load',race,demoT=0,STG=[...STAGES,daily(),ORKEN,CITY],by=null;if(!opt.bySett){opt.bySett=1;opt.stage=STG.length-1;saveOpt();}
 const TH=()=>W.th;
 const medals=t=>[['Legende',t.est*.985,'#7fe3ff'],['Gull',t.est*1.07,'#ffcf33'],['Sølv',t.est*1.2,'#d5dce6'],['Bronse',t.est*1.42,'#e0935a']];
 const key=()=>V+'.'+stage.id;
 function load(i,force){if(stage===STG[i]&&W&&!force)return;stage=STG[i];if(by){by.clear();by=null;}if(W)W.dispose();tr=stage.open?makeCity():makeTrack(stage);W=new(stage.open?CityWorld:World)(tr,qual);document.body.classList.toggle('by',!!stage.open);$('#map').dataset.w=stage.open?136:104;$('#map').dataset.h=stage.open?96:62;hudSize();post.f.uniforms.ex.value=W.th.exp;post.f.uniforms.sa.value=W.th.sat;post.br.uniforms.th.value=stage.open?1.05:W.th.night?.75:1.25;
-  dust=new Dust(W.scene);dust.m.uniforms.lit.value=W.th.night?.16:stage.theme=='host'?.72:.95;skid=new Skid(W.scene,W.th.night?0x1c1a1c:W.th.rut);dustC=new T.Color(W.th.dust);if(stage.open)by=new By({car:()=>car,W,tr,au,ls,split,event,mob,mp:()=>mp,live:()=>mode=='race',place:placeAt,big(t,c){const el=$('#cnt');el.textContent=t;el.className='';void el.offsetWidth;el.className='pop liten '+c;},count(){race.ct=3.6;race.last=4;mode='count';show(null);}});model=null;ghostM=null;setCar();}
+  dust=new Dust(W.scene);dust.m.uniforms.lit.value=W.th.night?.16:stage.theme=='host'?.72:.95;skid=new Skid(W.scene,W.th.night?0x1c1a1c:W.th.rut);dustC=new T.Color(W.th.dust);if(stage.open)by=new By({car:()=>car,W,tr,au,ls,split,event,mob,mp:()=>mp,live:()=>mode=='race',place:placeAt,big(t,c){const el=$('#cnt');el.textContent=t;el.className='';void el.offsetWidth;el.className='pop liten '+c;},count(){race.ct=3.6;race.last=4;mode='count';show(null);}});model=null;ghostM=null;W.miljo(ren);setCar();ren.setRenderTarget(post.a);ren.compile(W.scene,cam);ren.setRenderTarget(null);}
 let dustC=new T.Color();const flame=new T.Color(1,.42,.1),spark=new T.Color(.42,.33,.24),smoke=new T.Color(.3,.3,.32),royk=new T.Color(1,1,1.05);
-let glow;
-function setCar(){if(model)W.scene.remove(model.root);if(glow)W.scene.remove(glow);model=buildCar(opt.car,false,mp?COL[slot(mp.net.me)]:null);W.scene.add(model.root);glow=new T.PointLight(0xff7a2a,0,9,1.6);W.scene.add(glow);
+let glow,jet;
+// nitroflamme: hvit kjerne, oransje kant, lys nok til å gløde
+function nyJet(){const g=new T.Group(),m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{t:W.time,k:{value:0}},vertexShader:'varying float a;varying vec3 n,v;uniform float t,k;void main(){a=uv.y;vec3 p=position;float w=1.-a;p.xy*=1.+.25*sin(t*70.+w*9.)*w;p.xy+=vec2(sin(t*41.+w*7.),cos(t*53.+w*6.))*.05*w*w;p.z*=k*(.85+.2*sin(t*90.));vec4 q=modelViewMatrix*vec4(p,1.);n=normalMatrix*normal;v=-q.xyz;gl_Position=projectionMatrix*q;}',fragmentShader:'varying float a;varying vec3 n,v;uniform float k;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),1.6);vec3 c=mix(vec3(2.6,.55,.08),vec3(7.,4.6,2.2),smoothstep(.25,.95,a*f+.15*a));gl_FragColor=vec4(c*f*smoothstep(0.,.55,a)*min(k*1.4,1.),1.);}'});
+  const e=model.exhaust;for(const s of[1,-1]){const c=new T.Mesh(new T.CylinderGeometry(.075,.13,1.9,12,8,true).translate(0,-.95,0).rotateX(Math.PI/2),m);c.position.set(e.x*s,e.y,e.z+.06);c.frustumCulled=false;g.add(c);}g.visible=false;g.m=m;return g;}
+function setCar(){if(model)W.scene.remove(model.root);if(glow)W.scene.remove(glow);model=buildCar(opt.car,false,mp?COL[slot(mp.net.me)]:null);W.scene.add(model.root);jet=nyJet();model.root.add(jet);glow=new T.PointLight(0xff7a2a,0,9,1.6);W.scene.add(glow);
   if(W.th.night){for(const k of[-1,1]){const s=new T.SpotLight(0xfff0cc,(k>0?95:42)*(stage.open?.42:1),190,k>0?.4:.7,.9,.5);s.position.set(k*.5,.15,1.9);s.target.position.set(k*(k>0?-.6:.8),k>0?-.9:-1.6,k>0?24:14);model.root.add(s,s.target);}model.hl.emissiveIntensity=4;}
   car=new Car(tr,CARS[opt.car]);car.obst=W.obst;snap();}
 let P0,P1,Q0,Q1,D0=0,D1=0;function snap(){P0=[...car.p];P1=[...car.p];Q0=[...car.q];Q1=[...car.q];for(const w of car.wh)w.vc=w.c;}
@@ -89,7 +93,7 @@ let dAcc=0;function effects(dt){const sp=car.speed;dAcc+=dt;const go=dAcc>1/70;i
       if(go&&w.slip>.25&&Math.random()<w.slip*.8)dust.emit(w.cx,w.cy+.08,w.cz,-car.R[6]*(2+Math.random()*5)*.6+car.v[0]*.45+rn(1.6),1.6+Math.random()*2.6,-car.R[8]*(2+Math.random()*5)*.6+car.v[2]*.45+rn(1.6),.055,0,.6,1,ice?dustC:spark,0,1,10);
       if(go&&i>1&&lastIn.fing!=null&&Math.abs(car.beta)>.16&&Math.random()<.75)dust.emit(w.cx,w.cy+.15,w.cz,car.v[0]*.12+rn(1.1),.6+Math.random()*1.3,car.v[2]*.12+rn(1.1),.4,2.3+Math.abs(car.beta)*1.8,.8+Math.random()*.7,.62*smooth(Math.abs(car.beta),.1,.35),w.road?royk:dustC);
     }else skid.add(i,0,0,0,0);}
-  const R=car.R,e=model.exhaust;const ex=car.p[0]+R[0]*e.x+R[3]*e.y+R[6]*e.z,ey=car.p[1]+R[1]*e.x+R[4]*e.y+R[7]*e.z,ez=car.p[2]+R[2]*e.x+R[5]*e.y+R[8]*e.z;if(flT>0){flT-=dt;for(let i=0;i<3;i++)dust.emit(ex,ey,ez,car.v[0]-R[6]*(3+Math.random()*5)+rn(.4),car.v[1]+rn(.4),car.v[2]-R[8]*(3+Math.random()*5)+rn(.4),.2+Math.random()*.14,-.6,.09+Math.random()*.06,1,flame,5+Math.random()*4);glow.position.set(ex-R[6]*.5,ey+.15,ez-R[8]*.5);glow.intensity=W.th.night?42:26;if(flT<=0)for(let i=0;i<2;i++)dust.emit(ex,ey,ez,car.v[0]*.5,.6,car.v[2]*.5,.2,1.4,.5,.25,smoke);}else glow.intensity=0;dust.update(dt);}
+  const R=car.R,e=model.exhaust;const ex=car.p[0]+R[0]*e.x+R[3]*e.y+R[6]*e.z,ey=car.p[1]+R[1]*e.x+R[4]*e.y+R[7]*e.z,ez=car.p[2]+R[2]*e.x+R[5]*e.y+R[8]*e.z;if(flT>0){flT-=dt;for(let i=0;i<3;i++)dust.emit(ex,ey,ez,car.v[0]-R[6]*(3+Math.random()*5)+rn(.4),car.v[1]+rn(.4),car.v[2]-R[8]*(3+Math.random()*5)+rn(.4),.2+Math.random()*.14,-.6,.09+Math.random()*.06,1,flame,5+Math.random()*4);glow.position.set(ex-R[6]*.5,ey+.15,ez-R[8]*.5);glow.intensity=W.th.night?42:26;if(flT<=0)for(let i=0;i<2;i++)dust.emit(ex,ey,ez,car.v[0]*.5,.6,car.v[2]*.5,.2,1.4,.5,.25,smoke);}else glow.intensity=0;dust.update(dt);const jm=jet.m.uniforms.k;jm.value=damp(jm.value,by&&by.use?1:flT>0?.45:0,flT>0?22:14,dt);jet.visible=jm.value>.03;}
 // ---------- kamera
 let camS=null,nosF=0;const CAMS=[[6.2,2.05,1.05,0],[8.2,3.0,1.2,0],[0,0,0,1]];function nextCam(){opt.cam=(opt.cam+1)%3;camS=null;saveOpt();}
 const q0=new T.Quaternion(),q1=new T.Quaternion(),vp=new T.Vector3(),look=new T.Vector3();
@@ -200,6 +204,8 @@ function mpTick(dt){const now=mpNow();if(mode=='race')race.t=Math.max(0,now);
   mp.tx+=dt;if(mp.tx>.048&&!race.wait){mp.tx=0;const f=(a,n)=>a.map(x=>+x.toFixed(n));mp.net.send({k:'s',n:mp.n,f:mp.net.me,t:+now.toFixed(3),p:f(car.p,2),q:f(car.q,4),v:f(car.v,2),w:+car.w[1].toFixed(2),d:+car.delta.toFixed(2),b:lastIn.brk>.05?1:0,s:+car.s.toFixed(1),g:mp.gh>0||mode!='race'?1:0});}
   const o=order(),i=o.findIndex(a=>a.id===mp.net.me);$('#plc').innerHTML=(i+1)+'<small>/'+o.length+'</small>';}
 function order(){return mp.pl.filter(p=>p.id===mp.net.me||mp.R.has(p.id)).map(p=>({...p,t:mp.fin.get(p.id),s:p.id===mp.net.me?car.s:mp.R.get(p.id).s})).sort((a,b)=>(a.t??1e9)-(b.t??1e9)||b.s-a.s);}
+// hvor sola står på skjermen, til solstrålene
+const sv=new T.Vector3();function solSyn(){cam.updateMatrixWorld();cam.getWorldDirection(sv);const k=W.th.night||U.uFx.value<.5?0:smooth(sv.dot(W.sd),.45,.85);if(k>.01){sv.copy(cam.position).addScaledVector(W.sd,500).project(cam);post.sol.set(sv.x*.5+.5,sv.y*.5+.5,k*(W.th.sand?.3:.2));}else post.sol.z=0;}
 const pv=new T.Vector3();function mpDraw(p){for(const r of mp.R.values()){r.draw();const st=r.tag.style;pv.set(r.p[0],r.p[1]+1.55,r.p[2]);const d=pv.distanceTo(cam.position);pv.project(cam);const on=r.model.root.visible&&pv.z<1&&Math.abs(pv.x)<1.1&&Math.abs(pv.y)<1.1&&d<160;st.display=on?'':'none';if(on)st.transform=`translate(${(pv.x*.5+.5)*innerWidth}px,${(.5-pv.y*.5)*innerHeight}px) translate(-50%,-100%) scale(${clamp(14/d,.6,1).toFixed(2)})`;
     const sp=Math.hypot(r.v[0],r.v[2]);if(sp>6&&r.age<1&&d<90&&Math.random()<.45)dust.emit(r.p[0]-r.R[6]*1.6+rn(.7),r.p[1]-.4,r.p[2]-r.R[8]*1.6+rn(.7),r.v[0]*.18+rn(.9),.6+Math.random(),r.v[2]*.18+rn(.9),.4,2.4,1,W.th.dustA*.7,dustC);}}
 function mpFinish(){const t=mpNow();mode='done';mp.fin.set(mp.net.me,t);mp.net.send({k:'fin',n:mp.n,t:+t.toFixed(3),f:mp.net.me});au.gate(true);show(null);hideNote();$('#wrong').classList.remove('vis');setTimeout(()=>{if(mp&&race&&mode=='done'){mp.done=true;standings();show('mres');}},1300);}
@@ -208,12 +214,12 @@ function standings(){if(!mp||!race||!mp.done)return;const o=order(),i=o.findInde
 function toLobby(){if(!mp)return;clearTimeout(mp.to);if(mp.net.isHost)mp.net.send({k:'lobby'});race=race||{};lobby();if(mp.net.isHost)sendLob();}
 // ---------- hovedløkke
 let last=0,ft=16,ftN=0,ft1=99,lockS=false;function frame(now){requestAnimationFrame(frame);let dt=Math.min(.1,(now-last)/1000||.016);const raw=now-last;last=now;if(!W||mode=='load')return;
-  if(!document.hidden&&raw<200){ft=lerp(ft,raw,.04);if(++ftN>75&&!Q.has('fast')){if(ft>20.5&&scale>.5&&!lockS){if(scale==1)ft1=ft;scale=Math.max(.5,scale*.87);if(scale<.7&&ft>ft1*.93&&ft<36){scale=1;lockS=true;}resize();ftN=0;}else if(ft<17.2&&scale<1&&ftN>420){scale=Math.min(1,scale*1.07);resize();ftN=200;}}}
+  if(!document.hidden&&raw<200){ft=lerp(ft,raw,.04);if(++ftN>50&&!Q.has('fast')){if(ft>20.5&&U.uFx.value>.5&&!lockS){U.uFx.value=0;ftN=0;}else if(ft>20.5&&scale>.5&&!lockS){if(scale==1)ft1=ft;scale=Math.max(.5,scale*.87);if(scale<.7&&ft>ft1*.93&&ft<36){scale=1;lockS=true;U.uFx.value=1;}resize();ftN=0;}else if(ft<17.2&&scale<1&&ftN>420){scale=Math.min(1,scale*1.07);resize();ftN=200;}}}
   if(mode!='pause'){sim(dt);logic(dt);effects(dt);for(const w of car.wh)w.vc=damp(w.vc??w.c,w.c,28,dt);}
   const a=mode=='pause'?1:acc/DT;const p=vp.clone().set(lerp(P0[0],P1[0],a),lerp(P0[1],P1[1],a),lerp(P0[2],P1[2],a));q0.set(...Q0).slerp(q1.set(...Q1),a);const q=q0.clone();model.pose([p.x,p.y,p.z],[q.x,q.y,q.z,q.w],car.wh,lerp(D0,D1,a));model.root.visible=!(opt.cam==2&&mode!='menu');model.red.emissiveIntensity=damp(model.red.emissiveIntensity,lastIn.brk>.05||lastIn.hb?4.2:W.th.night?1.1:.5,22,dt);
   if(mode!='pause')camera(dt,p,q);ghost();if(mp&&race)mpDraw(p);W.camY=cam.position.y;if(by)by.draw(mode=='pause'?0:dt);{const h=tr.open?Math.atan2(car.R[6],car.R[8]):tr.TH[car.idx];W.light(p.x,p.y,p.z,Math.sin(h),Math.cos(h));}W.update(mode=='pause'?0:dt,p.x,p.z,car);
   au.frame(car,lastIn.thr,dt,mode=='menu'||mode=='pause'||mode=='done'&&$('#res').classList.contains('vis'));
-  dust.m.uniforms.h.value=innerHeight*maxD*scale/(2*Math.tan(cam.fov*Math.PI/360));post.f.uniforms.bl.value=mode=='menu'?.03:smooth(car.speed,16,54)*.13;ren.info.autoReset=false;ren.info.reset();post.render(W.scene,cam);if(mode!='menu')hud();window.__f=(window.__f||0)+1;}
+  dust.m.uniforms.h.value=innerHeight*maxD*scale/(2*Math.tan(cam.fov*Math.PI/360));post.f.uniforms.bl.value=mode=='menu'?.03:smooth(car.speed,16,54)*.13;ren.info.autoReset=false;ren.info.reset();solSyn();post.render(W.scene,cam);if(mode!='menu')hud();window.__f=(window.__f||0)+1;}
 // ---------- meny
 function menu(){rally=null;if(by)by.clear();if(stage!==STG[opt.stage]){swap(opt.stage,menu);return;}mode='menu';$('#hint').classList.remove('vis');race=null;if(ghostM){W.scene.remove(ghostM.root);ghostM=null;}W.restore();skid.clear();car.reset(tr.start+20);snap();demoT=0;hideNote();$('#wrong').classList.remove('vis');draw();show('menu');}
 function draw(){const s=STG[opt.stage];const pb=ls.get(V+'.'+s.id+'.pb',null);$('#sName').textContent=s.name;$('#sNy').classList.toggle('vis',!!s.ny);$('#sSub').textContent=s.sub;const M=medals(tr);const mi=pb?M.findIndex(m=>pb.t<=m[1]):-1;$('#sInfo').innerHTML=s.open&&by?`<i><u>VEI</u>${(tr.length/1000).toFixed(0)} km</i><i><u>PENGER</u>${Math.round(by.S.kr).toLocaleString('nb-NO')} kr</i><i><u>LØP VUNNET</u>${by.S.vant.length}/${tr.events.length}</i>`:`<i><u>LENGDE</u>${(s.length/1000).toFixed(1)} km</i><i><u>REKORD</u>${pb?fmt(pb.t):'–'}</i><i><u>${mi>=0?'MEDALJE':'GULL'}</u><em style="color:${mi>=0?M[mi][2]:M[1][2]}">${mi>=0?M[mi][0]:fmt(M[1][1]).slice(0,-2)}</em></i>`;

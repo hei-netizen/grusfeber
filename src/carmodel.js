@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {COM,WR,WX,WZ} from './physics.js';
 import {clamp,smooth} from './util.js';
+import {lapp} from './lys.js';
 export const LOOK={
   rev:{name:'Rev Turbo',info:'Firehjulstrekk · 320 hk',col:0xb00a12,stripe:0xf4efe4,num:'7',plate:'GF 1986',badge:'REV TURBO',
     low:[[-2.06,.36],[-2.11,.56],[-2.04,.9],[-1.96,.955],[-1.36,.985],[.98,.97],[1.92,.8],[2.08,.68],[2.11,.42],[2.0,.3]],top:[[-1.42,.96],[-.74,1.36],[.22,1.385],[1.02,.95]],wing:1,scoop:1},
@@ -22,7 +23,7 @@ export function mergeCar(m){for(const g of[m.body,...m.wheels.map(w=>w.sp)]){con
     const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(P,3));q.setAttribute('normal',new T.Float32BufferAttribute(N,3));const o=new T.Mesh(q,mt);o.castShadow=!sh;g.add(o);}}}
 export function buildCar(id,ghost,col){
   const L=col==null?LOOK[id]:{...LOOK[id],col},root=new T.Group(),body=new T.Group();root.add(body);body.position.y=-COM;const mats=[];
-  const paint=std(L.col,{roughness:.4,metalness:.05}),dark=std(0x14161b,{roughness:.8}),glass=std(0x26343f,{roughness:.12,metalness:.35}),white=std(L.stripe,{roughness:.5}),steel=std(0xa9adb5,{roughness:.35,metalness:.7});
+  const paint=std(L.col,{roughness:.3,metalness:.18}),dark=std(0x14161b,{roughness:.8}),glass=std(0x26343f,{roughness:.12,metalness:.35}),white=std(L.stripe,{roughness:.5}),steel=std(0xc9cdd5,{roughness:.16,metalness:1});
   const hw=.8,B=.045;
   const ol=(g,w=.016)=>{const m=outline(g,w);body.add(m);return m;};
   const mesh=(g,m,p,r)=>{const o=new T.Mesh(g,m);if(p)o.position.set(...p);if(r)o.rotation.set(...r);o.castShadow=true;body.add(o);return o;};
@@ -70,9 +71,11 @@ export function buildCar(id,ghost,col){
   const rn=new T.Mesh(new T.PlaneGeometry(.5,.5),new T.MeshStandardMaterial({map:text(L.num,128,128,'#f6f2e8','#15181e','800 100px "Barlow Condensed",sans-serif'),roughness:.6}));rn.position.set(0,yT+.008,-.42);rn.rotation.set(-Math.PI/2,0,Math.PI);if(L.scoop)rn.position.z=-.46;body.add(rn);
   const hs=new T.Mesh(new T.PlaneGeometry(.34,.86),white);const h0=l[5],h1=l[6];hs.position.set(0,(h0[1]+h1[1])/2+.012,(h0[0]+h1[0])/2);hs.rotation.x=-Math.PI/2+Math.atan2(h0[1]-h1[1],h1[0]-h0[0]);body.add(hs);
   // hjul
-  const wheels=[];const tire=new T.CylinderGeometry(WR,WR,.23,20);tire.rotateZ(Math.PI/2);const rim=new T.CylinderGeometry(.215,.2,.05,14);rim.rotateZ(Math.PI/2);const spoke=new T.BoxGeometry(.03,.36,.06);const tm=std(0x17181b,{roughness:.95}),rm=std(L.wing?0xf0ece2:0xb9bdc4,{roughness:.4,metalness:.3});
+  const wheels=[];const tire=new T.CylinderGeometry(WR,WR,.23,20);tire.rotateZ(Math.PI/2);const rim=new T.CylinderGeometry(.215,.2,.05,14);rim.rotateZ(Math.PI/2);const spoke=new T.BoxGeometry(.03,.36,.06);const tm=std(0x17181b,{roughness:.95}),rm=std(L.wing?0xf0ece2:0xb9bdc4,{roughness:.22,metalness:.6});
   for(let i=0;i<4;i++){const g=new T.Group(),sp=new T.Group();g.add(sp);const k=i%2?-1:1;const a=new T.Mesh(tire,tm);a.castShadow=true;sp.add(a);const o=outline(tire,.01);sp.add(o);const r=new T.Mesh(rim,dark);r.position.x=k*.1;sp.add(r);for(let j=0;j<4;j++){const q=new T.Mesh(spoke,rm);q.position.x=k*.128;q.rotation.x=j*Math.PI/4;sp.add(q);}
     root.add(g);wheels.push({g,sp,k});}
+  // mørk kontaktskygge under bilen (billig AO)
+  if(!ghost){const g=new T.PlaneGeometry(2.7,5.2).rotateX(-Math.PI/2),b=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10,vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;void main(){vec2 q=abs(u);float a=(1.-smoothstep(.35,1.,q.x))*(1.-smoothstep(.55,1.,q.y));gl_FragColor=vec4(0.,0.,0.,a*.6);}'}));b.position.y=.09-COM;b.renderOrder=2;root.add(b);root.traverse(o=>{if(o.isMesh)lapp(o.material,o.material===paint?{lakk:1,kant:1.1}:{kant:.9});});}
   if(ghost)root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material=o.material.type=='ShaderMaterial'?new T.MeshBasicMaterial({visible:false}):new T.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.2,depthWrite:false});}});
   return{root,body,wheels,red,hl,exhaust:new T.Vector3(-.42,.3-COM,zb-.22),
     pose(p,q,wh,delta){root.position.set(...p);root.quaternion.set(...q);for(let i=0;i<4;i++){const w=wheels[i],h=wh?wh[i]:null;const c=h?h.vc:.07;w.g.position.set(w.k*WX,.05-(.36-c),i<2?WZ:-WZ);w.g.rotation.y=i<2?delta:0;w.sp.rotation.x=h?h.rot:0;}}};

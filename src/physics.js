@@ -1,9 +1,9 @@
 import {ground,gnormal,nearest,proj} from './track.js';
 import {clamp,lerp,smooth} from './util.js';
 export const CARS={
-  rev:{mass:1150,power:235e3,front:.42,mu:1.0,brake:1,stab:3.4,rear:1.06,steer:1,top:[54,86,120,156,204]},
-  loppa:{mass:900,power:158e3,front:1,mu:1.05,stab:2.2,rear:1,brake:1.05,steer:1.12,top:[50,80,112,146,186]},
-  elgen:{mass:1290,power:262e3,front:0,mu:1.0,stab:3,rear:1.09,brake:.97,steer:1.05,top:[58,92,128,166,214]},
+  rev:{mass:1150,dr:.85,power:235e3,front:.42,mu:1.0,brake:1,stab:3.4,rear:1.06,steer:1,top:[54,86,120,156,204]},
+  loppa:{mass:900,dr:.5,power:158e3,front:1,mu:1.05,stab:2.2,rear:1,brake:1.05,steer:1.12,top:[50,80,112,146,186]},
+  elgen:{mass:1290,dr:.3,power:262e3,front:0,mu:1.0,stab:3,rear:1.09,brake:.97,steer:1.05,top:[58,92,128,166,214]},
 };
 export const COM=.566,WR=.33,WX=.76,WZ=1.27;
 const AT=.05,L0=.36;
@@ -41,7 +41,7 @@ export class Car{
     if(this.thrP>.6&&inp.thr<.2&&this.rpm>4800)this.ev.push('lift');this.thrP=inp.thr;
     let Fd=thr*Math.min(c.power/Math.max(Math.abs(vf),6),m*13.5-this.gear*900);if(kmh>top[4])Fd=0;
     if(rev)Fd=vf>-9?-m*4.5*inp.brk:0;const Fb=rev?0:inp.brk*m*10.5*c.brake;
-    const F=[0,-m*9.81,0],T=[0,0,0],n=[0,1,0];let on=0;const grip=(t.o.grip??1)*1.12*c.mu;
+    const F=[0,-m*9.81,0],T=[0,0,0],n=[0,1,0];let on=0;const dw=inp.drift&&!inp.hb&&vf>4?smooth(Math.abs(inp.steer),.3,.8)*smooth(sp,8,15)*(1-smooth(Math.abs(beta),.3,.6))*(c.dr??1):0;this.dr=(this.dr||0)+(dw-(this.dr||0))*Math.min(1,dt*(dw>(this.dr||0)?5:3));const DR=this.dr;const grip=(t.o.grip??1)*1.12*c.mu;
     for(let i=0;i<4;i++){const h=this.wh[i],rx=X[0]*h.x+Y[0]*AT+Zf[0]*h.z,ry=X[1]*h.x+Y[1]*AT+Zf[1]*h.z,rz=X[2]*h.x+Y[2]*AT+Zf[2]*h.z;
       const ax=p[0]+rx,ay=p[1]+ry,az=p[2]+rz;const g=ground(t,ax-Y[0]*.55,az-Y[2]*.55);gnormal(t,ax,az,n);
       const un=Math.max(.35,dot(Y,n));const dist=(ay-g-Y[1]*0)*n[1]/un;let comp=L0+WR-dist;
@@ -56,7 +56,7 @@ export class Car{
       const lx=n[1]*fz-n[2]*fy,ly=n[2]*fx-n[0]*fz,lz=n[0]*fy-n[1]*fx;
       const vlo=vx*fx+vy*fy+vz*fz,vla=vx*lx+vy*ly+vz*lz;
       const cw=nearest(t,p[0]+px,p[2]+pz,this.idx,4),wl=Math.abs(proj(t,p[0]+px,p[2]+pz,cw).lat),e=wl-t.W[cw];h.road=e<.3;
-      const off=smooth(e,0,1.6);h.sf=off;const mu=grip*lerp(1,.74,off)*(front?1:c.rear??1.04);const M=mu*N;
+      const off=smooth(e,0,1.6);h.sf=off;const mu=grip*lerp(1,.74,off)*(front?1:(c.rear??1.04)*(1-.3*DR));const M=mu*N;
       const a=Math.atan2(vla,Math.abs(vlo)+.6);let Fy=-Math.sin(1.42*Math.atan(9.5*a))*M;
       let Fx=Fd*(front?c.front:1-c.front)*.5*(1);if(Fb>0)Fx-=Math.sign(vlo)*Math.min(1,Math.abs(vlo)*1.2)*Fb*(front?.3:.2);
       if(inp.hb&&!front){const sl=Math.hypot(vlo,vla)+.4;Fx=-vlo/sl*M*.62;Fy=-vla/sl*M*.68;h.slip=Math.min(1,sl/8);h.spin=0;}
@@ -74,7 +74,7 @@ export class Car{
     const wasAir=this.air;this.air=on?0:this.air+dt;if(on&&wasAir>.28)this.ev.push(['land',Math.min(1,wasAir),Math.abs(this.vy0||0)]);if(!on)this.vy0=v[1];
     // stabilitet
     const wy=dot(w,Y);if(on>=2){let kd=(c.stab??3)+smooth(Math.abs(beta),.45,1)*2.2;if(inp.hb)kd*=.25;
-      const lim=grip*10.2/Math.max(sp,6);const want=clamp(vf*Math.tan(inp.steer*maxD*.9)/2.54,-lim,lim)*(inp.hb?1.6:1);add(T,Y,(want-wy)*kd*this.I[1]);
+      const lim=grip*10.2/Math.max(sp,6);const want=clamp(vf*Math.tan(inp.steer*maxD*.9)/2.54,-lim,lim)*(inp.hb?1.6:1+.4*DR);add(T,Y,(want-wy)*kd*this.I[1]);
       if(!inp.hb&&sp>8)add(T,Y,beta*this.I[1]*smooth(Math.abs(beta),.3,.8)*5.5);}
     else{gnormal(t,p[0],p[2],n);const tx=Y[1]*n[2]-Y[2]*n[1],ty=Y[2]*n[0]-Y[0]*n[2],tz=Y[0]*n[1]-Y[1]*n[0];const K=m*5.5;T[0]+=tx*K-w[0]*m*1.7;T[1]+=ty*K-w[1]*m*1.2;T[2]+=tz*K-w[2]*m*1.7;}
     // karosseri mot bakken
@@ -91,6 +91,14 @@ export class Car{
     q[0]+=hx*d+hy*cc-hz*b;q[1]+=hy*d+hz*a-hx*cc;q[2]+=hz*d+hx*b-hy*a;q[3]+=-hx*a-hy*b-hz*cc;const l=1/Math.hypot(...q);for(let i=0;i<4;i++)q[i]*=l;this.mat();
     this.flip=R[4]<.35?this.flip+dt:0;
   }
+  // sammenstøt med en annen bil: egen bil får sin halvdel av støtet, svaret sendes til den andre
+  bump(o,quiet){const{p,v,w,R}=this,r=.87;if(Math.abs(p[1]-o.p[1])>1.35)return null;const dx=p[0]-o.p[0],dz=p[2]-o.p[2];if(dx*dx+dz*dz>20)return null;let bd=2*r,b=null;
+    for(const a of[-1.2,0,1.2])for(const c of[-1.2,0,1.2]){const x=dx+R[6]*a-o.R[6]*c,z=dz+R[8]*a-o.R[8]*c,d=Math.hypot(x,z);if(d<bd){bd=d;b=[x,z,a,c];}}
+    if(!b)return null;let nx=1,nz=0;if(bd>1e-3){nx=b[0]/bd;nz=b[1]/bd;}const pen=2*r-bd;p[0]+=nx*pen*.5;p[2]+=nz*pen*.5;o.p[0]-=nx*pen*.5;o.p[2]-=nz*pen*.5;
+    const rx=R[6]*b[2]-nx*r,rz=R[8]*b[2]-nz*r,qx=o.R[6]*b[3]+nx*r,qz=o.R[8]*b[3]+nz*r;const vx=v[0]+w[1]*rz-o.v[0]-o.yaw*qz,vz=v[2]-w[1]*rx-o.v[2]+o.yaw*qx,vn=vx*nx+vz*nz;if(vn>=0||quiet)return null;
+    const im=1/this.m,io=1/o.m,iI=1/this.I[1],iO=1/o.I1,rn=rz*nx-rx*nz,qn=qz*nx-qx*nz;const j=-1.4*vn/(im+io+rn*rn*iI+qn*qn*iO);const tx=-nz,tz=nx,vt=vx*tx+vz*tz,rt=rz*tx-rx*tz,qt=qz*tx-qx*tz;const jt=clamp(-vt/(im+io+rt*rt*iI+qt*qt*iO),-.3*j,.3*j);
+    const fx=nx*j+tx*jt,fz=nz*j+tz*jt;v[0]+=fx*im;v[2]+=fz*im;v[1]+=Math.min(1.4,j*im*.16);w[1]+=(rn*j+rt*jt)*iI;const ov=[-fx*io,-fz*io],ow=-(qn*j+qt*jt)*iO;o.v[0]+=ov[0];o.v[2]+=ov[1];o.yaw+=ow;
+    return{a:Math.min(1,-vn/9),dv:ov,dw:ow};}
   collide(X,Z){const{p,v,w}=this;this.obst.query(p[0],p[2],3.4,o=>{
       if(p[1]-COM>o.y+o.h)return;
       const dx=o.x-p[0],dz=o.z-p[2];const a=dx*X[0]+dz*X[2],b=dx*Z[0]+dz*Z[2];const ca=clamp(a,-.84,.84),cb=clamp(b,-2.02,2.02);const ex=a-ca,ez=b-cb;const d=Math.hypot(ex,ez);if(d>o.r)return;

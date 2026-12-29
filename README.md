@@ -5,6 +5,9 @@ Alt av baner, biler, trær og lyd lages i kode. Ingen bilder, modeller eller lyd
 
 - `src/track.js` baner og terreng · `src/physics.js` bilfysikk og robotsjåfør · `src/stages.js` etapper · `src/themes.js` farger og lys
 - `src/world.js` skog, hytter, publikum · `src/carmodel.js` biler · `src/audio.js` lyd · `src/main.js` spillet
+- `src/ctl.js` styring og flytting av knapper · `src/net.js` rom for flerspiller (PeerJS) · `src/remote.js` motspillernes biler · `src/liste.js` toppliste
+- Topplisten: tidene legges ut på HiveMQ, og `.github/workflows/toppliste.yml` lagrer dem i grenen `toppliste` annenhver time
 - Bygg: `npm i && npm run build`. Test: `npm test` (kjører alle etapper uten skjerm).
 
-Bruker [three.js](https://threejs.org) (MIT) og skriften Barlow Condensed (OFL).
+Bruker [PeerJS](https://peerjs.com) (MIT), [three.js](https://threejs.org) (MIT) og skriften Barlow Condensed (OFL).
+- Nettlesertest: `npm i --no-save puppeteer-core`, så `node test/spill.mjs <mappe> ui` (også `kart`, `ligg`, `mp`, `liste`)

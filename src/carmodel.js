@@ -16,8 +16,12 @@ function outline(g,w){const p=g.attributes.position,m=new Map(),k=i=>Math.round(
   const N=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const a=m.get(k(i)),l=Math.hypot(...a)||1;N[i*3]=a[0]/l;N[i*3+1]=a[1]/l;N[i*3+2]=a[2]/l;}
   const o=new T.BufferGeometry();o.setAttribute('position',p);o.setAttribute('normal',new T.BufferAttribute(N,3));
   return new T.Mesh(o,new T.ShaderMaterial({side:T.BackSide,uniforms:{w:{value:w}},vertexShader:'uniform float w;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);p.xyz+=n*w*clamp(-p.z*.16,.6,2.4);gl_Position=projectionMatrix*p;}',fragmentShader:'void main(){gl_FragColor=vec4(.012,.012,.016,1.);}'}));}
-export function buildCar(id,ghost){
-  const L=LOOK[id],root=new T.Group(),body=new T.Group();root.add(body);body.position.y=-COM;const mats=[];
+// slår sammen faste deler per materiale, så mange biler tåles på mobil
+export function mergeCar(m){for(const g of[m.body,...m.wheels.map(w=>w.sp)]){const by=new Map();for(const o of[...g.children]){if(!o.isMesh||o.material.map)continue;const sh=o.material.type=='ShaderMaterial',k=sh?'o'+o.material.uniforms.w.value:o.material.uuid;if(!by.has(k))by.set(k,{m:o.material,sh,a:[]});by.get(k).a.push(o);}
+  for(const{m:mt,sh,a}of by.values()){if(a.length<2)continue;const P=[],N=[];for(const o of a){o.updateMatrix();let q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();q.applyMatrix4(o.matrix);for(const v of q.attributes.position.array)P.push(v);for(const v of q.attributes.normal.array)N.push(v);g.remove(o);}
+    const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(P,3));q.setAttribute('normal',new T.Float32BufferAttribute(N,3));const o=new T.Mesh(q,mt);o.castShadow=!sh;g.add(o);}}}
+export function buildCar(id,ghost,col){
+  const L=col==null?LOOK[id]:{...LOOK[id],col},root=new T.Group(),body=new T.Group();root.add(body);body.position.y=-COM;const mats=[];
   const paint=std(L.col,{roughness:.4,metalness:.05}),dark=std(0x14161b,{roughness:.8}),glass=std(0x26343f,{roughness:.12,metalness:.35}),white=std(L.stripe,{roughness:.5}),steel=std(0xa9adb5,{roughness:.35,metalness:.7});
   const hw=.8,B=.045;
   const ol=(g,w=.016)=>{const m=outline(g,w);body.add(m);return m;};

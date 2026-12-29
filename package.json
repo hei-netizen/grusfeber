@@ -1,1 +1,1 @@
-{"name":"grusfeber","private":true,"type":"module","scripts":{"build":"esbuild src/main.js --bundle --minify --format=esm --target=es2021 --outfile=app.js","test":"node test/sim.mjs && node test/human.mjs rev"},"devDependencies":{"esbuild":"*","three":"0.188.0"}}
+{"name":"grusfeber","private":true,"type":"module","scripts":{"build":"esbuild src/main.js --bundle --minify --format=esm --target=es2021 --outfile=app.js","test":"node test/sim.mjs && node test/human.mjs rev"},"devDependencies":{"esbuild":"*","three":"0.188.0"},"dependencies":{"peerjs":"^1.5.5"}}

@@ -38,6 +38,8 @@ function tryTrack(o){
   let y0=new Float32Array(N);for(let i=0;i<N;i++)y0[i]=nat(X[i],Z[i]);
   const blur=(a,r)=>{const p=new Float64Array(N+1);for(let i=0;i<N;i++)p[i+1]=p[i]+a[i];const b=new Float32Array(N);for(let i=0;i<N;i++){const lo=Math.max(0,i-r),hi=Math.min(N-1,i+r);b[i]=(p[hi+1]-p[lo])/(hi-lo+1);}return b;};
   y0=blur(blur(blur(y0,24),18),8);
+  // vann: veien løftes til en molo over fjorden
+  let water=null;if(o.water){water=[...y0].sort((a,b)=>a-b)[Math.floor(N*o.water)];const f=water+1.5;for(let i=0;i<N;i++){const u=(y0[i]-f)/1.2;y0[i]=u>20?y0[i]:f+1.2*Math.log1p(Math.exp(u));}}
   // hopp og bølger på rettstrekkene
   for(const[a,g]of straights){
     if(g>62&&R()<(o.jumps??.7)){const c=a+Math.round(g*(.45+R()*.15)),H=1.25+R()*.75,D=13+R()*4;
@@ -50,7 +52,7 @@ function tryTrack(o){
   for(let i=0;i<N;i++){const k=kb[i];BK[i]=clamp(k*(o.bank??9),-.27,.27);
     const nw=noise(i/170,3.3,ns+7);W[i]=lerp(o.w0??3.3,o.w1??4.9,smooth(nw,-.5,.5))+Math.min(1,Math.abs(k)*14);}
   notes.sort((a,b)=>a.s-b.s);
-  const tr={o,N,X,Y,Z,TH,K,KB:kb,BK,W,notes,nat,start:PRE,finish:PRE+L,length:L};
+  const tr={o,N,X,Y,Z,TH,K,KB:kb,BK,W,notes,nat,water,start:PRE,finish:PRE+L,length:L};
   tr.gates=[];const ng=o.gates||12;for(let i=1;i<=ng;i++)tr.gates.push(Math.round(PRE+L*i/ng));
   raster(tr);speedProfile(tr);return tr;
 }
@@ -76,7 +78,7 @@ function raster(t){
       yr+=bm*1.35*smooth(e,-.5,2.8);yr-=.32*(1-bm)*smooth(e,.4,1.8)*(1-smooth(e,2.2,5));
       if(e<0)yr+=noise(x/5.5,z/5.5,77)*.035;
       const av=SY[k]/SW[k]+(yr-q.y);const ex=lerp(yr,av,smooth(e,1,7));
-      H[k]=lerp(ex,n,smooth(e,3,25));}}
+      H[k]=t.water!=null?lerp(ex,Math.min(n,n<t.water+3?t.water-1.5:n),smooth(e,2.5,13)):lerp(ex,n,smooth(e,3,25));}}
   Object.assign(t,{x0,z0,nx,nz,tx,tz,tiles,H,LAT,DI,WI});
 }
 export function proj(t,x,z,i){
